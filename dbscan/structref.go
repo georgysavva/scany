@@ -6,6 +6,7 @@ import (
 )
 
 type toTraverse struct {
+	Parents      map[reflect.Type]int
 	Type         reflect.Type
 	IndexPrefix  []int
 	ColumnPrefix string
@@ -26,11 +27,19 @@ func (api *API) getColumnToFieldIndexMap(structType reflect.Type) map[string][]i
 func (api *API) buildColumnToFieldIndexMap(structType reflect.Type) map[string][]int {
 	result := make(map[string][]int, structType.NumField())
 	var queue []*toTraverse
-	queue = append(queue, &toTraverse{Type: structType, IndexPrefix: nil, ColumnPrefix: ""})
+	queue = append(
+		queue,
+		&toTraverse{
+			Type:         structType,
+			IndexPrefix:  nil,
+			ColumnPrefix: "",
+			Parents:      map[reflect.Type]int{structType: 0},
+		},
+	)
 	for len(queue) > 0 {
 		traversal := queue[0]
 		queue = queue[1:]
-		structType := traversal.Type
+		structType = traversal.Type
 		for i := 0; i < structType.NumField(); i++ {
 			field := structType.Field(i)
 
@@ -76,7 +85,30 @@ func (api *API) buildColumnToFieldIndexMap(structType reflect.Type) map[string][
 					columnPart = dbTag
 				}
 				columnPrefix := api.buildColumn(traversal.ColumnPrefix, columnPart)
+				parents := map[reflect.Type]int{childType: 0}
+
+				var abort bool
+
+				for k, v := range traversal.Parents {
+					if k == childType {
+						v++
+					}
+
+					if v >= api.maxStructRecursionLevel {
+						abort = true
+
+						break
+					}
+
+					parents[k] = v
+				}
+
+				if abort {
+					continue
+				}
+
 				queue = append(queue, &toTraverse{
+					Parents:      parents,
 					Type:         childType,
 					IndexPrefix:  index,
 					ColumnPrefix: columnPrefix,
