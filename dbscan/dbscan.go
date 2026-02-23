@@ -65,6 +65,7 @@ type API struct {
 	allowUnknownColumns   bool
 	// columnToIndexFieldMapCache stores a map of reflect.Type -> map[string][]int
 	columnToIndexFieldMapCache sync.Map
+	maxStructRecursionLevel    int
 }
 
 // APIOption is a function type that changes API configuration.
@@ -73,10 +74,11 @@ type APIOption func(api *API)
 // NewAPI creates a new API object with provided list of options.
 func NewAPI(opts ...APIOption) (*API, error) {
 	api := &API{
-		structTagKey:        "db",
-		columnSeparator:     ".",
-		fieldMapperFn:       SnakeCaseMapper,
-		allowUnknownColumns: false,
+		structTagKey:            "db",
+		columnSeparator:         ".",
+		fieldMapperFn:           SnakeCaseMapper,
+		allowUnknownColumns:     false,
+		maxStructRecursionLevel: 2,
 	}
 	for _, o := range opts {
 		o(api)
@@ -149,6 +151,14 @@ func WithScannableTypes(scannableTypes ...interface{}) APIOption {
 func WithAllowUnknownColumns(allowUnknownColumns bool) APIOption {
 	return func(api *API) {
 		api.allowUnknownColumns = allowUnknownColumns
+	}
+}
+
+// WithMaxStructRecursionLevel limits recursion depth when traversing scanned types.
+// The default is 2.
+func WithMaxStructRecursionLevel(maxStructRecursionLevel int) APIOption {
+	return func(api *API) {
+		api.maxStructRecursionLevel = maxStructRecursionLevel
 	}
 }
 
