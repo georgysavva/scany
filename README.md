@@ -38,6 +38,8 @@ it doesn't know anything about relations between objects e.g: one to many, many 
 go get github.com/georgysavva/scany/v2
 ```
 
+scany v2 works with pgx v5. For pgx v4, use scany v1 (`github.com/georgysavva/scany`).
+
 ## How to use with `database/sql`
 
 ```go
